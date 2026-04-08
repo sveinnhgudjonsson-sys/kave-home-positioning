@@ -553,8 +553,22 @@
     if (e.key === "Enter") calculate();
   });
 
+  // ── URL param loading ────────────────────────────────────────────────────
+  function loadFromParams() {
+    const p = new URLSearchParams(window.location.search);
+    if (p.has("i")) document.getElementById("initial").value = p.get("i");
+    if (p.has("r")) document.getElementById("rate").value = p.get("r");
+    if (p.has("cf")) {
+      const cfs = p.get("cf").split(",").map(Number).filter(n => !isNaN(n));
+      if (cfs.length) cashFlows = cfs;
+    }
+  }
+
   // ── Init ─────────────────────────────────────────────────────────────────
+  loadFromParams();
   renderCFRows();
+  // Auto-calculate if URL params were provided
+  if (new URLSearchParams(window.location.search).has("i")) calculate();
 </script>
 </body>
 </html>
