@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NPV Calculator</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f5f5f4;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --positive: #16a34a;
+      --negative: #dc2626;
+      --row-even: #f8fafc;
+      --shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+      --radius: 8px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 40px 16px 80px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 680px;
+    }
+
+    h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 28px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+
+    .card-title {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 0;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    label {
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-prefix, .input-suffix {
+      position: absolute;
+      font-size: 0.9rem;
+      color: var(--muted);
+      pointer-events: none;
+    }
+    .input-prefix { left: 10px; }
+    .input-suffix { right: 10px; }
+
+    input[type="number"] {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 0.95rem;
+      color: var(--text);
+      background: var(--surface);
+      outline: none;
+      transition: border-color .15s;
+      -moz-appearance: textfield;
+    }
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+    input[type="number"]:focus { border-color: var(--accent); }
+
+    .has-prefix input { padding-left: 26px; }
+    .has-suffix input { padding-right: 28px; }
+
+    /* Cash flows table */
+    .cf-header {
+      display: grid;
+      grid-template-columns: 60px 1fr 40px;
+      gap: 8px;
+      align-items: center;
+      padding: 0 4px 8px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 4px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      color: var(--muted);
+    }
+
+    .cf-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 12px;
+    }
+
+    .cf-row {
+      display: grid;
+      grid-template-columns: 60px 1fr 40px;
+      gap: 8px;
+      align-items: center;
+      padding: 4px 4px;
+      border-radius: 4px;
+    }
+    .cf-row:nth-child(even) { background: var(--row-even); }
+
+    .cf-row .period-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .btn-remove {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 1.1rem;
+      line-height: 1;
+      padding: 2px 6px;
+      border-radius: 4px;
+      transition: color .15s, background .15s;
+    }
+    .btn-remove:hover { color: var(--negative); background: #fee2e2; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      transition: background .15s, opacity .15s;
+    }
+    .btn-outline {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-outline:hover { background: var(--bg); }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    .btn-danger {
+      background: none;
+      border: 1px solid #fca5a5;
+      color: var(--negative);
+    }
+    .btn-danger:hover { background: #fee2e2; }
+
+    .cf-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    /* Result */
+    #result-card {
+      display: none;
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .result-item {
+      padding: 16px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .result-item .result-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .result-item .result-value {
+      font-size: 1.4rem;
+      font-weight: 700;
+    }
+
+    .result-item.npv-main {
+      grid-column: 1 / -1;
+      background: var(--surface);
+    }
+    .result-item.npv-main .result-label { font-size: 0.8rem; }
+    .result-item.npv-main .result-value { font-size: 2rem; }
+
+    .positive { color: var(--positive); }
+    .negative { color: var(--negative); }
+    .neutral  { color: var(--text); }
+
+    .verdict {
+      margin-top: 8px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    /* Breakdown table */
+    .breakdown-title {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+    thead th {
+      text-align: left;
+      padding: 6px 10px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      color: var(--muted);
+      border-bottom: 2px solid var(--border);
+    }
+    tbody tr:nth-child(even) { background: var(--row-even); }
+    tbody td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    tfoot td {
+      padding: 8px 10px;
+      border-top: 2px solid var(--border);
+      font-weight: 700;
+    }
+
+    /* Calculate button */
+    .calc-row {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 0;
+    }
+
+    @media (max-width: 480px) {
+      .field-row { grid-template-columns: 1fr; }
+      .result-grid { grid-template-columns: 1fr 1fr; }
+      .result-item.npv-main { grid-column: 1 / -1; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>NPV Calculator</h1>
+  <p class="subtitle">Net Present Value — evaluate the profitability of an investment</p>
+
+  <!-- Inputs -->
+  <div class="card">
+    <div class="card-title">Parameters</div>
+    <div class="field-row">
+      <div class="field">
+        <label for="initial">Initial Investment</label>
+        <div class="input-wrap has-prefix">
+          <span class="input-prefix">$</span>
+          <input type="number" id="initial" placeholder="100,000" min="0" step="any" value="" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="rate">Discount Rate</label>
+        <div class="input-wrap has-suffix">
+          <input type="number" id="rate" placeholder="10" min="0" max="999" step="any" value="" />
+          <span class="input-suffix">%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cash flows -->
+  <div class="card">
+    <div class="card-title">Cash Flows</div>
+    <div class="cf-header">
+      <span style="text-align:center">Period</span>
+      <span>Cash Flow ($)</span>
+      <span></span>
+    </div>
+    <div class="cf-list" id="cf-list"></div>
+    <div class="cf-actions">
+      <button class="btn btn-outline" id="btn-add-period">+ Add Period</button>
+      <button class="btn btn-danger" id="btn-clear-cf">Clear All</button>
+    </div>
+  </div>
+
+  <!-- Calculate -->
+  <div class="calc-row" style="margin-bottom:20px">
+    <button class="btn btn-primary" id="btn-calculate" style="padding:10px 28px;font-size:1rem">Calculate NPV</button>
+  </div>
+
+  <!-- Results -->
+  <div class="card" id="result-card">
+    <div class="card-title">Results</div>
+    <div class="result-grid" style="margin-bottom:24px">
+      <div class="result-item npv-main">
+        <div class="result-label">Net Present Value (NPV)</div>
+        <div class="result-value" id="res-npv">—</div>
+        <div class="verdict" id="res-verdict"></div>
+      </div>
+      <div class="result-item">
+        <div class="result-label">Total Cash Flows</div>
+        <div class="result-value neutral" id="res-total">—</div>
+      </div>
+      <div class="result-item">
+        <div class="result-label">PV of Cash Flows</div>
+        <div class="result-value neutral" id="res-pv">—</div>
+      </div>
+      <div class="result-item">
+        <div class="result-label">Discount Rate</div>
+        <div class="result-value neutral" id="res-rate">—</div>
+      </div>
+    </div>
+
+    <div class="breakdown-title">Period Breakdown</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Period</th>
+          <th class="num">Cash Flow</th>
+          <th class="num">Discount Factor</th>
+          <th class="num">Present Value</th>
+          <th class="num">Cumulative NPV</th>
+        </tr>
+      </thead>
+      <tbody id="breakdown-body"></tbody>
+      <tfoot id="breakdown-foot"></tfoot>
+    </table>
+  </div>
+</div>
+
+<script>
+  // ── State ────────────────────────────────────────────────────────────────
+  let cashFlows = [0, 0, 0]; // default 3 periods
+
+  // ── Helpers ──────────────────────────────────────────────────────────────
+  const fmt = (n) =>
+    new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(n);
+
+  const fmtPct = (n) => n.toFixed(4);
+
+  // ── Render cash flow rows ────────────────────────────────────────────────
+  function renderCFRows() {
+    const list = document.getElementById("cf-list");
+    list.innerHTML = "";
+    cashFlows.forEach((val, i) => {
+      const row = document.createElement("div");
+      row.className = "cf-row";
+      row.innerHTML = `
+        <span class="period-label">${i + 1}</span>
+        <div class="input-wrap has-prefix">
+          <span class="input-prefix">$</span>
+          <input
+            type="number"
+            class="cf-input"
+            data-index="${i}"
+            step="any"
+            placeholder="0"
+            value="${val === 0 ? "" : val}"
+          />
+        </div>
+        <button class="btn-remove" data-index="${i}" title="Remove period">✕</button>
+      `;
+      list.appendChild(row);
+    });
+
+    // Bind events
+    list.querySelectorAll(".cf-input").forEach((inp) => {
+      inp.addEventListener("input", (e) => {
+        const idx = parseInt(e.target.dataset.index);
+        cashFlows[idx] = parseFloat(e.target.value) || 0;
+      });
+    });
+
+    list.querySelectorAll(".btn-remove").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        const idx = parseInt(e.currentTarget.dataset.index);
+        cashFlows.splice(idx, 1);
+        renderCFRows();
+      });
+    });
+  }
+
+  // ── Calculate NPV ────────────────────────────────────────────────────────
+  function calculate() {
+    const initial = parseFloat(document.getElementById("initial").value);
+    const rateRaw = parseFloat(document.getElementById("rate").value);
+
+    if (isNaN(initial) || initial < 0) {
+      alert("Please enter a valid initial investment (≥ 0).");
+      return;
+    }
+    if (isNaN(rateRaw)) {
+      alert("Please enter a valid discount rate.");
+      return;
+    }
+    if (cashFlows.length === 0) {
+      alert("Please add at least one cash flow period.");
+      return;
+    }
+
+    const r = rateRaw / 100;
+    let npv = -initial;
+    let pvSum = 0;
+    let totalCF = 0;
+    let rows = "";
+    let cumulative = -initial;
+
+    cashFlows.forEach((cf, i) => {
+      const t = i + 1;
+      const factor = 1 / Math.pow(1 + r, t);
+      const pv = cf * factor;
+      pvSum += pv;
+      totalCF += cf;
+      cumulative += pv;
+
+      const cumClass = cumulative >= 0 ? "positive" : "negative";
+      rows += `<tr>
+        <td>${t}</td>
+        <td class="num">${fmt(cf)}</td>
+        <td class="num">${fmtPct(factor)}</td>
+        <td class="num">${fmt(pv)}</td>
+        <td class="num ${cumClass}">${fmt(cumulative)}</td>
+      </tr>`;
+    });
+
+    npv = -initial + pvSum;
+
+    // Results
+    const npvEl = document.getElementById("res-npv");
+    npvEl.textContent = fmt(npv);
+    npvEl.className = "result-value " + (npv >= 0 ? "positive" : "negative");
+
+    document.getElementById("res-verdict").textContent =
+      npv > 0
+        ? "Positive NPV — the investment is expected to add value."
+        : npv < 0
+        ? "Negative NPV — the investment is expected to destroy value."
+        : "NPV is zero — the investment breaks even at this discount rate.";
+
+    document.getElementById("res-total").textContent = fmt(totalCF);
+    document.getElementById("res-pv").textContent = fmt(pvSum);
+    document.getElementById("res-rate").textContent = rateRaw + "%";
+
+    document.getElementById("breakdown-body").innerHTML = rows;
+    document.getElementById("breakdown-foot").innerHTML = `
+      <tr>
+        <td>Total</td>
+        <td class="num">${fmt(totalCF)}</td>
+        <td class="num">—</td>
+        <td class="num">${fmt(pvSum)}</td>
+        <td class="num ${npv >= 0 ? "positive" : "negative"}">${fmt(npv)}</td>
+      </tr>
+    `;
+
+    const card = document.getElementById("result-card");
+    card.style.display = "block";
+    card.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  // ── Event listeners ──────────────────────────────────────────────────────
+  document.getElementById("btn-add-period").addEventListener("click", () => {
+    cashFlows.push(0);
+    renderCFRows();
+    // Focus the new input
+    const inputs = document.querySelectorAll(".cf-input");
+    if (inputs.length) inputs[inputs.length - 1].focus();
+  });
+
+  document.getElementById("btn-clear-cf").addEventListener("click", () => {
+    cashFlows = [0, 0, 0];
+    renderCFRows();
+    document.getElementById("result-card").style.display = "none";
+  });
+
+  document.getElementById("btn-calculate").addEventListener("click", calculate);
+
+  // Allow Enter key to trigger calculation
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") calculate();
+  });
+
+  // ── Init ─────────────────────────────────────────────────────────────────
+  renderCFRows();
+</script>
+</body>
+</html>
